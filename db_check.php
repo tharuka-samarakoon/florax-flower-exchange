@@ -1,17 +1,18 @@
 <?php
-session_start();
 require_once __DIR__.'/config.php';
 header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-store');
 try {
-  $pdo=db();
-  echo "FloraX database connection: OK\n";
-  echo "Database: ".DB_NAME."\n";
-  echo "Flowers: ".$pdo->query("SELECT COUNT(*) FROM flowers")->fetchColumn()."\n";
-  echo "Users: ".$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn()."\n";
-  echo "Demo buyer: ".($pdo->query("SELECT COUNT(*) FROM users WHERE email='buyer@florax.test'")->fetchColumn() ? "READY":"MISSING")."\n";
-  echo "Demo seller: ".($pdo->query("SELECT COUNT(*) FROM users WHERE email='seller@florax.test'")->fetchColumn() ? "READY":"MISSING")."\n";
-} catch(Throwable $e) {
-  http_response_code(500);
-  echo "FloraX database connection: FAILED\n".$e->getMessage()."\n";
+    $pdo = db();
+    $pdo->query('SELECT 1 FROM flowers, market_prices, market_status, orders, trades, notifications, activity_log LIMIT 0');
+    $ready = $pdo->prepare('SELECT 1 FROM users WHERE email=? AND role=? AND active=1');
+    $results = [];
+    foreach (['buyer', 'seller'] as $role) {
+        $ready->execute([$role.'@florax.test', $role]);
+        $results[] = "Demo $role: " . ($ready->fetchColumn() ? 'READY' : 'MISSING_OR_INACTIVE');
+    }
+    echo "FloraX database connection: OK\n", implode("\n", $results), "\n";
+} catch (Throwable $e) {
+    http_response_code(503);
+    echo "FloraX database connection: FAILED\n", dbIssue($e), "\n";
 }
-?>

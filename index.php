@@ -10,7 +10,7 @@ try {
     $flowers = $pdo->query("SELECT * FROM flowers WHERE active=1 ORDER BY display_name")->fetchAll();
     $market = (bool)$pdo->query("SELECT is_open FROM market_status WHERE id=1")->fetchColumn();
 } catch (Throwable $e) {
-    $db_error = 'Database connection failed. Make sure MySQL is running on port 3308 and the flower_exchange database is imported.';
+    $db_error = 'The database is not ready. Check the app settings (' . dbIssue($e) . ').';
 }
 ?>
 <!doctype html>

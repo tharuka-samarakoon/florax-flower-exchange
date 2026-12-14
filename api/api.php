@@ -65,4 +65,7 @@ try{
  if($action==='update_profile'){$u=mustLogin();$full=trim($_POST['full_name']??'');$business=trim($_POST['business_name']??'');$phone=trim($_POST['phone']??'');$district=trim($_POST['district']??'');$address=trim($_POST['address']??'');if(strlen($full)<2||strlen($business)<2||strlen($phone)<7||$district===''||$address==='')fail('Please complete all profile fields.');$pdo->prepare('UPDATE users SET full_name=?,business_name=?,phone=?,district=?,address=? WHERE id=?')->execute([$full,$business,$phone,$district,$address,$u['id']]);$_SESSION['user']=getUserById($pdo,$u['id']);notify($pdo,$u['trader_id'],'Your profile was updated.');out(['ok'=>true,'user'=>$_SESSION['user'],'message'=>'Profile updated.']);}
  if($action==='add_flower'){mustRole(['admin']);$symbol=strtolower(trim($_POST['symbol']??''));$name=trim($_POST['display_name']??'');$lot=(int)($_POST['lot_size']??0);$price=(float)($_POST['reference_price']??0);if(!preg_match('/^[a-z0-9_-]+$/',$symbol)||$name===''||$lot<1||$price<=0)fail('Enter valid flower details.');$pdo->prepare('INSERT INTO flowers(symbol,display_name,lot_size,reference_price,image_url,active) VALUES(?,?,?,?,?,1)')->execute([$symbol,$name,$lot,$price,trim($_POST['image_url']??'' )]);audit($pdo,'Admin added flower '.$name);out(['ok'=>true,'message'=>'Flower added.']);}
  fail('Unknown action.',404);
-}catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();fail('Server error: '.$e->getMessage(),500);}
+}catch(Throwable $e){
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+    fail('The request could not be completed (' . dbIssue($e) . ').', 500);
+}
